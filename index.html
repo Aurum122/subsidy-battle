@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>补贴大战：双边市场 CEO 模拟器</title>
+<style>
+:root {
+  --bg: #0b1220;
+  --bg2: #111c31;
+  --card: #16233c;
+  --card2: #1b2b48;
+  --line: #2a3d61;
+  --text: #e8eefc;
+  --muted: #9fb0cc;
+  --dim: #7085a6;
+  --orange: #f59e0b;
+  --orange2: #fbbf24;
+  --cyan: #22d3ee;
+  --red: #f87171;
+  --green: #34d399;
+  --purple: #a78bfa;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(1200px 800px at 50% -10%, #172a4a 0%, var(--bg) 55%) fixed;
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  font-size: 15px;
+}
+
+#app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 14px 44px;
+  min-height: 100vh;
+}
+
+.screen { display: none; animation: fadeIn .25s ease; }
+.screen.active { display: block; }
+.hidden { display: none !important; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Buttons ---------- */
+.btn {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .06s ease, filter .15s ease, background .15s ease;
+  color: var(--text);
+  background: var(--card2);
+  font-family: inherit;
+}
+.btn:active { transform: scale(.98); }
+.btn.primary {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #1a1203;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, .25);
+}
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.ghost:hover { background: rgba(255,255,255,.04); }
+.btn.small { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+.btn.big { width: 100%; padding: 14px 16px; font-size: 16px; margin-top: 12px; }
+.btn.danger { color: var(--red); border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.08); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+.link-btn {
+  background: none; border: none; color: var(--cyan); padding: 2px 4px;
+  font-size: 13px; cursor: pointer; font-family: inherit; text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Start screen ---------- */
+#screen-start { padding-top: 8vh; text-align: center; }
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--orange2);
+  border: 1px solid rgba(245,158,11,.35);
+  background: rgba(245,158,11,.08);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: clamp(40px, 11vw, 64px);
+  line-height: 1.05;
+  margin: 0;
+  letter-spacing: .04em;
+  background: linear-gradient(120deg, #fde68a, #f59e0b 45%, #fb923c);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 10px 40px rgba(245,158,11,.18);
+}
+.subtitle { margin: 6px 0 18px; font-size: 18px; color: var(--cyan); letter-spacing: .12em; }
+.lead { color: var(--muted); font-size: 15px; margin: 0 auto 22px; max-width: 430px; }
+.lead b { color: var(--orange2); }
+#screen-start .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#screen-start .btn { min-width: 140px; }
+.seed-row {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 22px auto 12px; font-size: 12px; color: var(--dim);
+}
+.seed-row input {
+  width: 120px; background: var(--card); border: 1px solid var(--line); color: var(--text);
+  border-radius: 9px; padding: 6px 8px; font-size: 13px; font-family: inherit;
+}
+.links { margin-top: 10px; font-size: 13px; color: var(--dim); }
+.fineprint { margin-top: 26px; color: var(--dim); font-size: 11px; line-height: 1.6; }
+
+/* ---------- HUD ---------- */
+.hud {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(11, 18, 32, .92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.hud-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hud-round { font-weight: 700; font-size: 15px; }
+.hud-round small { color: var(--dim); font-weight: 500; margin-left: 4px; }
+.hud-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
+}
+.stat {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 6px 8px; min-width: 0;
+}
+.stat .k { font-size: 10px; color: var(--dim); white-space: nowrap; }
+.stat .v { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .v.orange { color: var(--orange2); }
+.stat .v.cyan { color: var(--cyan); }
+.stat .v.red { color: var(--red); }
+.stat .v.green { color: var(--green); }
+.stat .v.small { font-size: 12.5px; }
+
+.heat-wrap { margin-top: 8px; }
+.heat-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+.heat-bar {
+  height: 7px; background: #0d1a2f; border: 1px solid var(--line);
+  border-radius: 999px; overflow: hidden; margin-top: 4px; position: relative;
+}
+.heat-fill {
+  height: 100%; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, #22d3ee, #f59e0b 60%, #f87171);
+  transition: width .35s ease;
+}
+.heat-mark { position: absolute; left: 60%; top: -2px; bottom: -2px; width: 1px; background: rgba(248,113,113,.8); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.pill {
+  font-size: 11px; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); background: var(--card);
+}
+.pill.warn { color: #fde68a; border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.1); }
+.pill.danger { color: #fecaca; border-color: rgba(248,113,113,.55); background: rgba(248,113,113,.12); }
+.pill.cyan { color: var(--cyan); border-color: rgba(34,211,238,.45); background: rgba(34,211,238,.08); }
+
+/* ---------- Cards ---------- */
+.card {
+  background: linear-gradient(180deg, var(--card), var(--bg2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.card h2 { margin: 0 0 10px; font-size: 16px; }
+.card h3 { margin: 14px 0 6px; font-size: 14px; color: var(--orange2); }
+.muted { color: var(--muted); }
+.dim { color: var(--dim); }
+.small { font-size: 12px; }
+
+/* sliders */
+.slider-row { margin: 12px 0 4px; }
+.slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.slider-head .name { font-size: 14px; font-weight: 600; }
+.slider-head .name small { font-weight: 400; color: var(--dim); margin-left: 4px; font-size: 11px; }
+.slider-head .val { font-size: 16px; font-weight: 700; color: var(--orange2); font-variant-numeric: tabular-nums; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 26px;
+  background: transparent; margin: 2px 0; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; background: #0d1a2f; border-radius: 999px; border: 1px solid var(--line);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -9px;
+  border-radius: 50%; background: var(--orange2); border: 3px solid #1a1203;
+  box-shadow: 0 2px 10px rgba(245,158,11,.45);
+}
+input[type="range"]::-moz-range-track {
+  height: 6px; background: #0d1a2f; border-radius: 999px; border: 1px solid var(--line);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%; background: var(--orange2);
+  border: 3px solid #1a1203;
+}
+.slider-hint { font-size: 11px; color: var(--dim); margin-top: -2px; }
+
+.excl-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: rgba(248,113,113,.06); border: 1px solid rgba(248,113,113,.22);
+  border-radius: 12px; padding: 10px; margin-top: 14px;
+}
+.excl-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: #f87171; }
+.excl-row .excl-title { font-size: 14px; font-weight: 600; }
+.excl-row .excl-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.summary {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+  margin-top: 12px; font-size: 12.5px;
+}
+.summary .s-item {
+  background: rgba(255,255,255,.03); border: 1px solid var(--line);
+  border-radius: 9px; padding: 7px 9px;
+}
+.summary .s-item b { display: block; font-size: 14px; margin-top: 1px; }
+.summary .s-item.warn { border-color: rgba(248,113,113,.5); background: rgba(248,113,113,.08); }
+.summary .s-item.warn b { color: #fecaca; }
+
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.preset-row .btn { flex: 1; min-width: 92px; padding: 8px 6px; font-size: 12.5px; }
+.tip { font-size: 11.5px; color: var(--dim); margin: 6px 2px 0; }
+
+/* result news & deltas */
+.news-item {
+  margin: 5px 0; padding: 8px 10px; border-radius: 10px;
+  background: rgba(34,211,238,.07); border: 1px solid rgba(34,211,238,.22);
+  font-size: 13px;
+}
+.news-item.reg { background: rgba(248,113,113,.08); border-color: rgba(248,113,113,.35); }
+.delta-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+.delta-item {
+  background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 9px;
+  padding: 6px 8px; font-size: 12px; color: var(--muted);
+}
+.delta-item b { color: var(--text); font-size: 13.5px; display: block; font-variant-numeric: tabular-nums; }
+.up { color: var(--green) !important; }
+.down { color: var(--red) !important; }
+
+.rival-line { font-size: 11.5px; color: var(--dim); margin-top: 8px; }
+
+/* charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+.chart-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 8px 8px 4px;
+}
+.chart-card .c-title { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; display: flex; justify-content: space-between; }
+.chart-card .c-legend { font-size: 10px; color: var(--dim); }
+.chart-card canvas { width: 100%; height: 108px; display: block; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: middle; }
+.dot.a { background: var(--orange2); }
+.dot.b { background: var(--cyan); }
+
+/* end screen */
+#screen-end { padding-top: 14px; }
+.end-hero { text-align: center; padding: 18px 10px 8px; }
+.end-emoji { font-size: 46px; line-height: 1; }
+.end-title { font-size: 32px; margin: 6px 0 2px; letter-spacing: .06em; }
+.end-tag { color: var(--muted); font-size: 13.5px; margin: 0 auto 8px; max-width: 460px; }
+.end-note { color: var(--dim); font-size: 12px; max-width: 480px; margin: 0 auto; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 12px 0; }
+.stats-grid .stat .v { font-size: 14px; }
+.diag-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.diag-list li { margin: 5px 0; }
+.end-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.end-actions .btn.big { margin-top: 0; }
+.end-actions .btn.wide { grid-column: 1 / -1; }
+
+/* modals */
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(3, 7, 15, .72);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+}
+.modal-box {
+  width: 100%; max-width: 760px; max-height: 86vh; overflow-y: auto;
+  background: var(--bg2); border: 1px solid var(--line);
+  border-radius: 18px 18px 0 0; padding: 16px 16px 26px;
+  animation: slideUp .22s ease;
+}
+@keyframes slideUp { from { transform: translateY(24px); opacity: .5; } to { transform: none; opacity: 1; } }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.modal-head h2 { margin: 0; font-size: 17px; }
+.modal-close {
+  background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer;
+  width: 34px; height: 34px; line-height: 1; border-radius: 8px;
+}
+.modal-close:hover { background: rgba(255,255,255,.06); }
+.modal ol, .modal ul { padding-left: 20px; }
+.modal li { margin: 6px 0; font-size: 13.5px; color: var(--muted); }
+.modal b { color: var(--text); }
+.cheat-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.cheat-table th, .cheat-table td { border: 1px solid var(--line); padding: 6px 7px; text-align: left; vertical-align: top; }
+.cheat-table th { color: var(--orange2); background: rgba(245,158,11,.06); }
+.formula { background: #0b1425; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; white-space: pre-wrap; color: #cfe0ff; margin: 6px 0; }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  background: #0b1425; border: 1px solid var(--line); color: var(--text);
+  padding: 9px 14px; border-radius: 999px; font-size: 13px; z-index: 200;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 480px) {
+  #app { padding: 10px 10px 36px; }
+  .hud-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .stat { padding: 5px 6px; }
+  .stat .v { font-size: 13.5px; }
+  .summary { grid-template-columns: 1fr 1fr; }
+  .charts { grid-template-columns: 1fr; }
+  .chart-card canvas { height: 120px; }
+  .delta-list { grid-template-columns: 1fr 1fr; }
+  .modal-box { max-height: 90vh; }
+}
+@media (min-width: 560px) {
+  .charts { grid-template-columns: 1fr 1fr; }
+}
+
+/* report canvas hidden */
+#report-canvas { display: none; }
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ========== 开始页 ========== -->
+  <section id="screen-start" class="screen active">
+    <div class="hero">
+      <div class="badge">和AI一起学数字经济学 · 期末交互作品</div>
+      <h1>补贴大战</h1>
+      <p class="subtitle">双边市场 CEO 模拟器</p>
+      <p class="lead">给你 <b>800 万</b>、<b>12 个月</b>，对手是 AI。<br>佣金怎么定？补贴给消费者、骑手还是商家？<br>要不要逼商家“二选一”？</p>
+      <div class="btn-row">
+        <button id="btn-start" class="btn primary">开始烧钱</button>
+        <button id="btn-guide" class="btn ghost">3 步看懂</button>
+      </div>
+      <div class="seed-row">
+        <label for="seed-input">随机种子</label>
+        <input id="seed-input" type="number" inputmode="numeric" value="20261219">
+        <button id="btn-new-seed" class="btn small ghost">换一局</button>
+      </div>
+      <div class="links">
+        <button id="btn-cheatsheet" class="link-btn">经济学小抄</button>
+        <span>·</span>
+        <button id="btn-model" class="link-btn">模型说明</button>
+      </div>
+      <p class="fineprint">本作品为《和AI一起学数字经济学》课程教学模拟：平台名称、人物、数据与事件均为虚构或示意，不代表任何真实企业或市场预测。<br>同一种子 + 同一决策 = 同一结果；本作品为原创，AI 辅助用于代码与文案，规则、模型与数据由作者核验。</p>
+    </div>
+  </section>
+
+  <!-- ========== 游戏页 ========== -->
+  <section id="screen-game" class="screen">
+
+    <header class="hud">
+      <div class="hud-top">
+        <div class="hud-round">第 <span id="hud-round">1</span> / 12 回合 <small>（12 回合 = 12 个月）</small></div>
+        <div class="pill cyan" id="hud-seed">种子 20261219</div>
+      </div>
+      <div class="hud-grid">
+        <div class="stat"><div class="k">现金（万元）</div><div class="v orange" id="hud-cash">800.0</div></div>
+        <div class="stat"><div class="k">市场份额</div><div class="v" id="hud-share">50.0%</div></div>
+        <div class="stat"><div class="k">商家 / 骑手</div><div class="v small" id="hud-mr">300 / 400</div></div>
+        <div class="stat"><div class="k">口碑 / 履约</div><div class="v small" id="hud-qq">60 / 100%</div></div>
+      </div>
+      <div class="heat-wrap">
+        <div class="heat-head">
+          <span>⚖️ 合规热度（到 60 触发约谈）</span>
+          <span id="heat-pct">0 / 100</span>
+        </div>
+        <div class="heat-bar"><div class="heat-fill" id="heat-fill"></div><div class="heat-mark" title="约谈阈值 60"></div></div>
+      </div>
+      <div class="badges" id="hud-badges"></div>
+    </header>
+
+    <!-- 决策面板 -->
+    <div id="panel-decision">
+      <div class="card">
+        <h2>第 <span id="dec-round">1</span> 回合 · 你的决策</h2>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="name">佣金率 <small>向商家抽成，越高越赚钱，但商家会流失</small></span>
+            <span class="val" id="val-c">18%</span>
+          </div>
+          <input id="in-c" type="range" min="10" max="30" step="1" value="18">
+          <div class="slider-hint">范围 10%–30%</div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="name">消费者补贴 <small>元/单，直接降低到手价、提升下单频次</small></span>
+            <span class="val" id="val-sc">1.0 元</span>
+          </div>
+          <input id="in-sc" type="range" min="0" max="6" step="0.5" value="1">
+          <div class="slider-hint">范围 0–6 元/单</div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="name">骑手补贴 <small>元/单，提高骑手收入与履约率</small></span>
+            <span class="val" id="val-sr">1.0 元</span>
+          </div>
+          <input id="in-sr" type="range" min="0" max="4" step="0.5" value="1">
+          <div class="slider-hint">范围 0–4 元/单（配送费 3 元/单固定，过手给骑手）</div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span class="name">商家补贴 <small>元/单，提高单商家利润、吸引商家入驻</small></span>
+            <span class="val" id="val-sm">0.5 元</span>
+          </div>
+          <input id="in-sm" type="range" min="0" max="3" step="0.5" value="0.5">
+          <div class="slider-hint">范围 0–3 元/单</div>
+        </div>
+
+        <div class="excl-row">
+          <input id="in-excl" type="checkbox">
+          <div>
+            <div class="excl-title">要求商家“二选一”（排他条款）</div>
+            <div class="excl-desc">效果：每回合逼走对手 10% 商家（其中 60% 转投你），本平台商家目标 ×1.25、对手 ×0.80。<br>
+            代价：每回合合规热度 +30；热度 ≥ 60 首次约谈：罚款 100 万、强制关闭、2 回合补贴减半；第二次约谈直接“监管重锤”出局；被约谈过的平台认定“垄断者”的门槛提高到 70%。</div>
+          </div>
+        </div>
+
+        <div class="summary" id="dec-summary"></div>
+        <div class="preset-row">
+          <button class="btn ghost preset-btn" data-preset="steady">稳健经营</button>
+          <button class="btn ghost preset-btn" data-preset="aggressive">激进补贴</button>
+          <button class="btn ghost preset-btn" data-preset="merchant">商家友好</button>
+          <button class="btn ghost" id="btn-reset-dec" type="button">恢复默认</button>
+        </div>
+        <button id="btn-settle" class="btn primary big">结算本回合</button>
+      </div>
+      <p class="tip">提示：每回合决策即时生效；对手有“稳健经营”基线，只对你的动作做部分跟随。监管热度会在每回合结算后更新。</p>
+    </div>
+
+    <!-- 结算面板 -->
+    <div id="panel-result" class="hidden">
+      <div class="card">
+        <h2>第 <span id="res-round">1</span> 回合结算</h2>
+        <div id="res-news"></div>
+        <div class="delta-list" id="res-deltas"></div>
+        <div class="rival-line" id="res-rival"></div>
+      </div>
+      <div class="charts">
+        <div class="chart-card">
+          <div class="c-title"><span>市场份额（%）</span><span class="c-legend"><span class="dot a"></span>A你<span class="dot b"></span>B对手</span></div>
+          <canvas id="chart-share"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="c-title"><span>现金余额（万元）</span><span class="c-legend"><span class="dot a"></span>A你<span class="dot b"></span>B对手</span></div>
+          <canvas id="chart-cash"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="c-title"><span>月成交订单（单）</span><span class="c-legend"><span class="dot a"></span>A你<span class="dot b"></span>B对手</span></div>
+          <canvas id="chart-orders"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="c-title"><span>商家数（家）</span><span class="c-legend"><span class="dot a"></span>A你<span class="dot b"></span>B对手</span></div>
+          <canvas id="chart-merchants"></canvas>
+        </div>
+      </div>
+      <button id="btn-next" class="btn primary big">下一回合</button>
+    </div>
+  </section>
+
+  <!-- ========== 结局页 ========== -->
+  <section id="screen-end" class="screen">
+    <div class="end-hero">
+      <div class="end-emoji" id="end-emoji">⚖️</div>
+      <div class="end-title" id="end-title">双寡头</div>
+      <p class="end-tag" id="end-tag"></p>
+      <p class="end-note" id="end-note"></p>
+    </div>
+    <div class="card">
+      <h2>你的烧钱战报</h2>
+      <div class="stats-grid" id="end-stats"></div>
+      <div class="small dim" id="end-meta"></div>
+      <h3>经济学诊断</h3>
+      <ul class="diag-list" id="end-diag"></ul>
+    </div>
+    <div class="end-actions">
+      <button id="btn-card" class="btn primary wide">保存战报卡（PNG）</button>
+      <button id="btn-again" class="btn">再开一局</button>
+      <button id="btn-home" class="btn ghost">返回首页</button>
+      <button id="btn-end-model" class="btn ghost wide">查看模型说明</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ========== 弹层：引导 ========== -->
+<div class="modal hidden" id="modal-guide">
+  <div class="modal-box">
+    <div class="modal-head"><h2>3 步看懂怎么玩</h2><button class="modal-close" data-close="modal-guide">×</button></div>
+    <ol>
+      <li><b>你的目标：</b>当 12 个月的外卖平台 CEO，手里有 800 万现金。12 回合后：份额 ≥ 65%（若本局被约谈过则需 ≥ 70%）且没破产 = <b>垄断者</b>；30% 到门槛之间 = <b>双寡头</b>；&lt; 30% = <b>出局者</b>；现金 &lt; 0 = <b>资金链断裂</b>。</li>
+      <li><b>每回合调 4 个滑块 + 1 个开关：</b>佣金率（向商家抽多少）、消费者补贴（拉新/提频）、骑手补贴（保运力/履约）、商家补贴（留商家）；“二选一”能逼对手商家站队，但会累积<b>合规热度</b>。</li>
+      <li><b>点“结算本回合”：</b>看图表与新闻，想想“我补贴的这一块钱，换来了多少份额/利润？”。合规热度到 60 会被<b>监管约谈</b>（罚 100 万、强制关二选一、2 回合补贴减半）；再触发一次就<b>监管重锤</b>提前出局；被约谈过则垄断认定门槛提高到 70%。</li>
+    </ol>
+    <p class="small dim">小提示：每回合三侧补贴合计 &gt; 6 元/单，合规热度 +10；不用二选一且补贴 ≤ 6 元/单，热度每回合 −5（监管有记忆）。</p>
+  </div>
+</div>
+
+<!-- ========== 弹层：经济学小抄 ========== -->
+<div class="modal hidden" id="modal-cheat">
+  <div class="modal-box">
+    <div class="modal-head"><h2>经济学小抄</h2><button class="modal-close" data-close="modal-cheat">×</button></div>
+    <table class="cheat-table">
+      <thead><tr><th>游戏机制</th><th>对应概念</th><th>一句话解释</th></tr></thead>
+      <tbody>
+        <tr><td>商家越多 → 消费者价值越高</td><td>交叉网络外部性</td><td>一边参与者增加，会提高另一边使用平台的价值。</td></tr>
+        <tr><td>给消费者补贴 → 单量↑ → 商家收入↑</td><td>补贴一侧 / divide-and-conquer</td><td>平台常补贴价格敏感的一侧，以撬动另一侧的参与。</td></tr>
+        <tr><td>佣金率 vs 补贴的不同组合</td><td>价格结构非中性（Rochet–Tirole）</td><td>价格“总水平”之外，谁付钱、谁被补贴的“结构”本身影响结果。</td></tr>
+        <tr><td>用户可在 A/B 平台间切换</td><td>多归属 / 转换成本</td><td>多归属削弱平台锁定，补贴战更持久。</td></tr>
+        <tr><td>订单 &gt; 骑手运力 → 履约率↓ → 口碑↓</td><td>负向交叉外部性 / 拥堵</td><td>规模扩张受供给侧产能约束。</td></tr>
+        <tr><td>补贴花超了 → 现金 &lt; 0</td><td>单位经济 / 烧钱换规模</td><td>规模不等于利润，补贴买来的份额可能不健康。</td></tr>
+        <tr><td>“二选一”与监管约谈</td><td>排他交易 / 平台规制</td><td>排他手段短期抢份额，但合规风险会累积，过高会引来监管。</td></tr>
+        <tr><td>对手跟随你的补贴</td><td>策略性博弈 / 囚徒困境</td><td>双方都补贴导致利润双输，但谁先停谁掉份额。</td></tr>
+        <tr><td>份额跨过盈亏平衡点后利润改善</td><td>规模经济 / 平台盈利阈值</td><td>固定成本被更多单量摊薄，单位经济转正。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== 弹层：模型说明 ========== -->
+<div class="modal hidden" id="modal-model">
+  <div class="modal-box">
+    <div class="modal-head"><h2>模型说明（教学示意，非真实预测）</h2><button class="modal-close" data-close="modal-model">×</button></div>
+    <p class="small muted">本作品是一个<b>简化的双边市场教学模拟</b>：12 回合 = 12 个月；潜在活跃消费者 N=30,000、基础频次 f0=8 单/月、客单价 28 元、平台月固定成本 45 万元、初始现金 800 万元（A/B 各一间）。平台名、事件与数值均为虚构/示意。</p>
+    <h3>核心公式</h3>
+    <div class="formula">消费者价值：V_i = 1.0·ln(1+商家数_i) + 1.0·(口碑_i/100) − 0.5·(配送费 3 − 消费者补贴_i)
+市场份额：share_i = exp(V_i/1.1) / (exp(V_A/1.1) + exp(V_B/1.1))
+下单频次：f_i = 8·(1 + 0.06·消费者补贴_i)
+需求单量：Qdem_i = 30000·share_i·f_i·旺季系数
+履约率：F_i = min(1, 骑手数_i·300·运力系数 / Qdem_i)；成交单量 = Qdem_i·F_i
+商家利润：π_m = ((1−佣金率)·28 + 商家补贴 − 16)·(Qdem_i/商家数_i) − 1500
+          商家目标 = 800·σ((π_m − 500)/400)；商家数向目标以 15%/回合 调整
+骑手目标：R = 1200·σ((3 + 骑手补贴 − 3.5)/0.8)；骑手数以 20%/回合 调整
+口碑：Q_i = 0.8·Q_i + 0.2·(40 + 60·履约率_i)
+平台利润 = 佣金率·GMV − (消费者补贴+骑手补贴+商家补贴)·成交单量 − 45 万
+           GMV = 28·成交单量；配送费 3 元/单过手给骑手，对平台利润净影响为 0
+现金：Cash_t = Cash_{t−1} + 利润_t；现金 < 0 即“资金链断裂”
+“二选一”：每回合逼走对手 10% 商家（其中 60% 转投你）；商家目标：我方 ×1.25、对手 ×0.80；
+          每回合合规热度 +30
+合规热度：三侧补贴合计 &gt; 6 元/单 → +10；不用二选一且 ≤ 6 → −5（监管有记忆）；上限 100
+         热度 ≥ 60：首次 → 约谈（罚 100 万、关二选一、2 回合补贴减半、热度归 20）；
+                   第二次 → “监管重锤”提前出局
+垄断认定：第 12 回合份额 ≥ 65%（若本局被约谈过，门槛提高到 70%）</div>
+    <h3>对手 AI</h3>
+    <p class="small muted">对手以“稳健经营”为基线（佣金约 18%、消费者补贴约 1.5、骑手约 1.0、商家约 0.8），对玩家动作做 40% 的跟随并带惯性/噪声；当对手份额低于 42% 时会加码补贴、小幅降佣进行防御性反击；对手现金 &lt; 150 万时会收缩补贴。对手不会使用“二选一”。</p>
+    <h3>结局判定</h3>
+    <ul>
+      <li><b>垄断者</b>：第 12 回合份额 ≥ 65%（若本局被约谈过则需 ≥ 70%），或对手先破产；<b>双寡头</b>：30% 到门槛之间；<b>出局者</b>：&lt; 30%；</li>
+      <li><b>资金链断裂</b>：任意回合现金 &lt; 0；<b>监管重锤</b>：第二次触发约谈（提前结束）。</li>
+    </ul>
+    <h3>参考文献与依据</h3>
+    <ul>
+      <li>Rochet, J.-C., &amp; Tirole, J. (2003). Platform Competition in Two-Sided Markets. <i>Journal of the European Economic Association</i>.</li>
+      <li>Armstrong, M. (2006). Competition in Two-Sided Markets. <i>RAND Journal of Economics</i>.</li>
+      <li>Caillaud, B., &amp; Jullien, B. (2003). Chicken &amp; Egg: Competition among Intermediation Service Providers. <i>RAND Journal of Economics</i>.</li>
+      <li>Rochet, J.-C., &amp; Tirole, J. (2006). Two-Sided Markets: A Progress Report. <i>RAND Journal of Economics</i>.</li>
+      <li>参数为教学示意值，经参数扫描与试玩调节，不代表任何真实平台的经营数据。</li>
+    </ul>
+    <p class="small dim">原创性说明：本作品为课程原创；未使用任何真实平台名称、Logo 或界面，未抄袭既有游戏代码或素材。AI 辅助用于代码与文案润色，规则、模型与数据均由作者确定与核验。</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<canvas id="report-canvas" width="720" height="1040"></canvas>
+
+<script>
+/* 补贴大战：双边市场 CEO 模拟器 —— 模型核心（简化版 + 监管事件与结局）
+ * 纯函数逻辑，浏览器与 Node 均可运行。
+ * 单位：金额为“万元”（除特别注明），订单为“单/月”，补贴为“元/单”，佣金为百分数（18 = 18%）。
+ */
+(function (global) {
+  'use strict';
+
+  var CONFIG = {
+    maxRound: 12,
+
+    // 市场与需求
+    N: 30000,          // 潜在活跃消费者
+    f0: 8,             // 每人每月基础下单频次
+    AOV: 28,           // 客单价（元）
+    COST_M: 16,        // 商家每单变动成本（元）
+    F_M: 1500,         // 商家月固定成本（元/月）
+    M_pool: 800,       // 单平台可签约商家池
+    M0: 300,           // 初始商家数
+    R_pool: 1200,      // 可招募骑手池
+    R0: 400,           // 初始骑手数
+    CAP: 300,          // 骑手月履约上限（单/人/月）
+    p_d: 3,            // 配送费（元/单，固定；过手给骑手）
+
+    // 平台财务
+    FC: 45,            // 平台月固定成本（万元）
+    cash0: 800,        // 初始现金（万元）
+
+    // 行为参数
+    alphaM: 1.0,       // 商家丰富度价值弹性
+    alphaQ: 1.0,       // 口碑价值系数
+    alphaP: 0.5,       // 消费者价格敏感
+    mu: 1.1,           // Logit 离散度
+    betaFreq: 0.06,    // 消费补贴对频次的弹性（每元/单）
+    lambdaM: 0.15,     // 商家调整速度
+    lambdaR: 0.20,     // 骑手调整速度
+    Q0: 60,            // 初始口碑
+
+    // 结局阈值
+    monopolyShare: 0.65,
+    strikesMonopolyShare: 0.70, // 本局被约谈过：垄断认定门槛提高到 70%
+    duopolyShare: 0.30,
+
+    // 对手 AI 参数
+    rivalFollow: 0.40,                  // 对手对玩家动作的跟随比例
+    rivalBase: { c: 18, sc: 1.5, sr: 1.0, sm: 0.8 },
+    rivalDefense: {
+      startShare: 0.42,                 // 对手份额低于此值开始防御性反击
+      scMul: 6, srMul: 4, cMul: 15,     // 反击强度系数
+      scCap: 1.2, srCap: 0.8, cCap: 3   // 反击上限
+    },
+
+    // 随机事件
+    eventProb: 0.20,   // 每回合非监管事件概率（第 1 回合不触发）
+    peakDemandMult: 1.2,
+    tightCapacityMult: 0.8,
+    eventRounds: 2,
+    fundingAmount: 250,// 融资到账（万元）
+
+    // “二选一”效果强度
+    exclBoostA: 1.25,  // A 平台商家目标倍数
+    exclNerfB: 0.80,   // B 平台商家目标倍数
+    exclPoach: 0.10,   // 每回合从对手“逼走”的商家比例
+    exclPoachTransfer: 0.6, // 被逼走商家中转投本平台的比例
+
+    // 监管机制
+    heatExcl: 30,      // “二选一”每回合合规热度（2 回合即达 60 触发约谈）
+    heatSubsidy: 10,   // 三侧补贴合计 > 6 元/单 每回合合规热度
+    heatCool: 5,       // 合规降温（未用二选一且补贴 <= 6）：监管有记忆，降得慢
+    heatWarn: 60,      // 约谈阈值
+    warnFine: 100,     // 首次约谈罚款（万元）
+    capRoundsOnWarn: 2,// 约谈后补贴减半持续回合
+    subsidyThreshold: 6, // 触发高热度的三侧补贴合计（元/单）
+
+    // 决策范围与默认值（UI 单位）
+    bounds: { c: [10, 30], sc: [0, 6], sr: [0, 4], sm: [0, 3] },
+    defaults: { c: 18, sc: 1, sr: 1, sm: 0.5, excl: false },
+
+    presets: {
+      aggressive: { name: '激进补贴', c: 15, sc: 3, sr: 2, sm: 1, excl: false },
+      steady:     { name: '稳健经营', c: 19, sc: 1.5, sr: 0.5, sm: 0.5, excl: false },
+      merchant:   { name: '商家友好', c: 12, sc: 1, sr: 1, sm: 2, excl: false }
+    }
+  };
+
+  // ---------- 工具函数 ----------
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function rngFor(seed, round, salt) {
+    var s = (seed ^ Math.imul(round, 2654435761) ^ Math.imul(salt || 0, 40503)) >>> 0;
+    return mulberry32(s);
+  }
+
+  function valueIndex(p) {
+    return CONFIG.alphaM * Math.log(1 + p.merchants)
+      + CONFIG.alphaQ * (p.quality / 100)
+      - CONFIG.alphaP * (CONFIG.p_d - p.effSC);
+  }
+
+  // ---------- 状态初始化 ----------
+  function initPlatform(preset) {
+    var p = {
+      cash: CONFIG.cash0,
+      merchants: CONFIG.M0,
+      riders: CONFIG.R0,
+      quality: CONFIG.Q0,
+      share: 0.5,
+      c: preset.c, sc: preset.sc, sr: preset.sr, sm: preset.sm,
+      excl: false,
+      effSC: preset.sc, effSR: preset.sr, effSM: preset.sm,
+      ordersDem: 0, ordersServed: 0, fulfillment: 1, gmv: 0, profit: 0,
+      cumSubsidy: 0, cumLoss: 0, cumGMV: 0, cumOrders: 0,
+      lastMerchantsDelta: 0, lastRidersDelta: 0,
+      hist: {
+        round: [0], share: [0.5], cash: [CONFIG.cash0], orders: [0],
+        merchants: [CONFIG.M0], riders: [CONFIG.R0], quality: [CONFIG.Q0]
+      }
+    };
+    return p;
+  }
+
+  function initState(seed) {
+    seed = (seed >>> 0) || 20261219;
+    var A = initPlatform(CONFIG.defaults);
+    var B = initPlatform(CONFIG.defaults);
+    var state = {
+      seed: seed,
+      round: 1,
+      maxRound: CONFIG.maxRound,
+      A: A, B: B,
+      heat: 0,
+      strikes: 0,
+      subsidyCapRounds: 0,
+      exclEver: false,
+      exclRounds: 0,
+      subsidyMix: { sc: 0, sr: 0, sm: 0 },   // 累计有效补贴构成（元/单 × 单）
+      temp: { demandRounds: 0, capacityRounds: 0 },
+      news: [],
+      ended: false,
+      ending: null,
+      report: null,
+      history: [],          // 每回合快照（用于战报/图表）
+      lastReport: null
+    };
+    return state;
+  }
+
+  // ---------- 决策 ----------
+  function sanitizeDecision(d) {
+    var b = CONFIG.bounds;
+    var def = CONFIG.defaults;
+    d = d || {};
+    return {
+      c: clamp(Number.isFinite(+d.c) ? +d.c : def.c, b.c[0], b.c[1]),
+      sc: clamp(Number.isFinite(+d.sc) ? +d.sc : def.sc, b.sc[0], b.sc[1]),
+      sr: clamp(Number.isFinite(+d.sr) ? +d.sr : def.sr, b.sr[0], b.sr[1]),
+      sm: clamp(Number.isFinite(+d.sm) ? +d.sm : def.sm, b.sm[0], b.sm[1]),
+      excl: !!d.excl
+    };
+  }
+
+  function applyDecision(p, d, capped) {
+    var mult = capped ? 0.5 : 1;
+    p.c = d.c;
+    p.sc = d.sc; p.sr = d.sr; p.sm = d.sm;
+    p.excl = !!d.excl;
+    p.effSC = d.sc * mult;
+    p.effSR = d.sr * mult;
+    p.effSM = d.sm * mult;
+  }
+
+  function rivalDecision(state, rng) {
+    var A = state.A, B = state.B;
+    function noise(amp) { return (rng() * 2 - 1) * amp; }
+    var F = CONFIG.rivalFollow;
+    var base = CONFIG.rivalBase;
+    var def = CONFIG.rivalDefense;
+    // 对手策略：有自身“稳健经营”基线，只对玩家动作做部分跟随，并带惯性/噪声
+    var target = {
+      c: F * A.c + (1 - F) * base.c,
+      sc: F * A.sc + (1 - F) * base.sc,
+      sr: F * A.sr + (1 - F) * base.sr,
+      sm: F * A.sm + (1 - F) * base.sm
+    };
+    // 份额落后时的“防御性反击”：加码补贴、小幅降佣
+    var gap = Math.max(0, def.startShare - B.share);
+    target.sc += Math.min(def.scCap, gap * def.scMul);
+    target.sr += Math.min(def.srCap, gap * def.srMul);
+    target.c -= Math.min(def.cCap, gap * def.cMul);
+    var c = 0.65 * B.c + 0.35 * target.c + noise(0.4);
+    var sc = 0.65 * B.sc + 0.35 * target.sc + noise(0.15);
+    var sr = 0.65 * B.sr + 0.35 * target.sr + noise(0.12);
+    var sm = 0.65 * B.sm + 0.35 * target.sm + noise(0.10);
+    if (B.cash < 150) { sc *= 0.5; sr *= 0.5; sm *= 0.5; } // 现金紧张，被迫收缩补贴
+    var b = CONFIG.bounds;
+    return {
+      c: clamp(c, b.c[0], b.c[1]),
+      sc: clamp(sc, b.sc[0], b.sc[1]),
+      sr: clamp(sr, b.sr[0], b.sr[1]),
+      sm: clamp(sm, b.sm[0], b.sm[1]),
+      excl: false
+    };
+  }
+
+  // ---------- 随机事件 ----------
+  function rollEvent(state, rng) {
+    if (state.round < 2) return null;
+    if (rng() >= CONFIG.eventProb) return null;
+    var type = Math.floor(rng() * 4);
+    var pick = rng() < 0.5 ? 'A' : 'B';
+    var ev = { type: type, pick: pick, text: '' };
+    if (type === 0) {
+      state.temp.demandRounds = CONFIG.eventRounds;
+      ev.text = '📈 消费旺季：开学季/周末促销，全市场订单需求 +20%（2 回合）';
+    } else if (type === 1) {
+      state.temp.capacityRounds = CONFIG.eventRounds;
+      ev.text = '🌧️ 运力紧张：天气/高峰影响，骑手履约能力 -20%（2 回合）';
+    } else if (type === 2) {
+      state[pick].cash += CONFIG.fundingAmount;
+      ev.text = '💰 资本加注：' + (pick === 'A' ? 'A 平台' : 'B 平台') + ' 获得融资 +' + CONFIG.fundingAmount + ' 万元';
+    } else {
+      state[pick].quality = Math.max(0, state[pick].quality - 10);
+      ev.text = '📰 舆情事件：' + (pick === 'A' ? 'A 平台' : 'B 平台') + ' 被曝服务问题，口碑 -10';
+    }
+    return ev;
+  }
+
+  // ---------- 单回合结算 ----------
+  function stepRound(state, decisionInput) {
+    if (state.ended) return { state: state, event: null, report: null };
+
+    var round = state.round;
+    var rng = rngFor(state.seed, round, 1);
+    var dA = sanitizeDecision(decisionInput);
+    var dB = rivalDecision(state, rng);
+
+    var capped = state.subsidyCapRounds > 0;
+    applyDecision(state.A, dA, capped);
+    applyDecision(state.B, dB, false);
+    if (state.A.excl) { state.exclEver = true; state.exclRounds++; }
+
+    // 非监管随机事件（本回合生效）
+    var ev = rollEvent(state, rng);
+    var roundNews = [];
+    if (ev) roundNews.push(ev.text);
+
+    var demandMult = state.temp.demandRounds > 0 ? CONFIG.peakDemandMult : 1;
+    var capMult = state.temp.capacityRounds > 0 ? CONFIG.tightCapacityMult : 1;
+
+    // “二选一”直接效果：逼对手商家“站队”，部分转投本平台
+    if (state.A.excl) {
+      var poached = state.B.merchants * CONFIG.exclPoach;
+      state.B.merchants = Math.max(0, state.B.merchants - poached);
+      state.A.merchants = Math.min(CONFIG.M_pool, state.A.merchants + poached * CONFIG.exclPoachTransfer);
+    }
+
+    // 1) 消费者价值与份额
+    var VA = valueIndex(state.A);
+    var VB = valueIndex(state.B);
+    var eA = Math.exp(VA / CONFIG.mu);
+    var eB = Math.exp(VB / CONFIG.mu);
+    state.A.share = eA / (eA + eB);
+    state.B.share = 1 - state.A.share;
+
+    // 2) 需求、履约、口碑、商家/骑手动态
+    var platforms = [state.A, state.B];
+    var demand = {};
+    platforms.forEach(function (p, idx) {
+      var key = idx === 0 ? 'A' : 'B';
+      var f = CONFIG.f0 * (1 + CONFIG.betaFreq * p.effSC);
+      var qDem = CONFIG.N * p.share * f * demandMult;
+      demand[key] = qDem;
+
+      var capacity = p.riders * CONFIG.CAP * capMult;
+      var F = Math.min(1, capacity / Math.max(qDem, 1));
+      var qServed = qDem * F;
+
+      // 商家利润与目标商家数
+      var qm = qDem / Math.max(p.merchants, 1);
+      var margin = (1 - p.c / 100) * CONFIG.AOV + p.effSM - CONFIG.COST_M;
+      var piM = margin * qm - CONFIG.F_M;
+      var mTarget = CONFIG.M_pool * sigmoid((piM - 500) / 400);
+
+      // “二选一”：A 平台锁定/吸引商家，压制 B 平台商家增长
+      if (state.A.excl) {
+        if (idx === 0) mTarget = Math.min(CONFIG.M_pool, mTarget * CONFIG.exclBoostA);
+        else mTarget = Math.max(0, mTarget * CONFIG.exclNerfB);
+      }
+      var mBefore = p.merchants;
+      p.merchants = Math.max(0, p.merchants + CONFIG.lambdaM * (mTarget - p.merchants));
+      p.lastMerchantsDelta = p.merchants - mBefore;
+
+      // 骑手供给
+      var w = CONFIG.p_d + p.effSR;
+      var rTarget = CONFIG.R_pool * sigmoid((w - 3.5) / 0.8);
+      var rBefore = p.riders;
+      p.riders = Math.max(0, p.riders + CONFIG.lambdaR * (rTarget - p.riders));
+      p.lastRidersDelta = p.riders - rBefore;
+
+      // 口碑
+      p.quality = clamp(0.8 * p.quality + 0.2 * (40 + 60 * F), 0, 100);
+
+      // 存档
+      p.ordersDem = qDem;
+      p.ordersServed = qServed;
+      p.fulfillment = F;
+      p.gmv = CONFIG.AOV * qServed / 10000; // 万元
+
+      // 财务（配送费过手给骑手，平台净影响为 0）
+      var revenue = (p.c / 100) * p.gmv;
+      var subsidyCost = (p.effSC + p.effSR + p.effSM) * qServed / 10000; // 万元
+      p.profit = revenue - subsidyCost - CONFIG.FC;
+      p.cash += p.profit;
+      p.cumSubsidy += subsidyCost;
+      if (p.profit < 0) p.cumLoss += -p.profit;
+      p.cumGMV += p.gmv;
+      p.cumOrders += qServed;
+      if (idx === 0) {
+        state.subsidyMix.sc += p.effSC * qServed;
+        state.subsidyMix.sr += p.effSR * qServed;
+        state.subsidyMix.sm += p.effSM * qServed;
+      }
+    });
+
+    // 3) 合规热度与监管事件（本回合生效后检查）
+    var subsidySum = state.A.effSC + state.A.effSR + state.A.effSM;
+    if (state.A.excl) state.heat += CONFIG.heatExcl;
+    if (subsidySum > CONFIG.subsidyThreshold) state.heat += CONFIG.heatSubsidy;
+    if (!state.A.excl && subsidySum <= CONFIG.subsidyThreshold) {
+      state.heat = Math.max(0, state.heat - CONFIG.heatCool);
+    }
+    state.heat = Math.min(100, state.heat);
+
+    var warningThisRound = false;
+    var regulatorEnding = false;
+    if (state.heat >= CONFIG.heatWarn) {
+      if (state.strikes === 0) {
+        state.strikes = 1;
+        state.A.cash -= CONFIG.warnFine;
+        state.A.excl = false;
+        state.subsidyCapRounds = CONFIG.capRoundsOnWarn;
+        state.heat = 20;
+        warningThisRound = true;
+        roundNews.push('⚖️ 监管约谈：因“二选一”/高额补贴，A 平台被罚款 ' + CONFIG.warnFine
+          + ' 万元，立即取消“二选一”，未来 ' + CONFIG.capRoundsOnWarn + ' 回合补贴减半。');
+      } else {
+        state.strikes = 2;
+        regulatorEnding = true;
+        roundNews.push('⚖️ 二次约谈：整改不到位，监管部门责令 A 平台停业整改——本局提前结束。');
+      }
+    }
+
+    // 4) 回合末更新：临时事件计时、监管限补计时
+    if (state.temp.demandRounds > 0) state.temp.demandRounds--;
+    if (state.temp.capacityRounds > 0) state.temp.capacityRounds--;
+    if (state.subsidyCapRounds > 0 && !warningThisRound) state.subsidyCapRounds--;
+
+    // 5) 写入历史
+    platforms.forEach(function (p, idx) {
+      p.hist.round.push(round);
+      p.hist.share.push(Math.round(p.share * 10000) / 10000);
+      p.hist.cash.push(round2(p.cash));
+      p.hist.orders.push(Math.round(p.ordersServed));
+      p.hist.merchants.push(round2(p.merchants));
+      p.hist.riders.push(round2(p.riders));
+      p.hist.quality.push(round2(p.quality));
+    });
+    state.history.push({
+      round: round,
+      shareA: Math.round(state.A.share * 10000) / 10000,
+      shareB: Math.round(state.B.share * 10000) / 10000,
+      cashA: round2(state.A.cash), cashB: round2(state.B.cash),
+      ordersA: Math.round(state.A.ordersServed), ordersB: Math.round(state.B.ordersServed),
+      profitA: round2(state.A.profit), profitB: round2(state.B.profit),
+      merchantsA: round2(state.A.merchants), merchantsB: round2(state.B.merchants),
+      ridersA: round2(state.A.riders), ridersB: round2(state.B.riders),
+      qualityA: round2(state.A.quality), qualityB: round2(state.B.quality),
+      fulfillA: round2(state.A.fulfillment), fulfillB: round2(state.B.fulfillment),
+      heat: state.heat, strikes: state.strikes
+    });
+
+    // 6) 结局判断
+    var ending = null;
+    if (state.A.cash < 0) ending = 'bankrupt';
+    else if (state.B.cash < 0) ending = 'monopoly';
+    else if (regulatorEnding) ending = 'regulator';
+    else if (round >= state.maxRound) {
+      // 有过约谈记录的平台，认定垄断的份额门槛提高到 70%（防止最后关头“冲线”）
+      var monoThr = state.strikes >= 1 ? CONFIG.strikesMonopolyShare : CONFIG.monopolyShare;
+      if (state.A.share >= monoThr) ending = 'monopoly';
+      else if (state.A.share >= CONFIG.duopolyShare) ending = 'duopoly';
+      else ending = 'eliminated';
+    }
+    if (ending) {
+      state.ended = true;
+      state.ending = ending;
+      state.report = buildReport(state);
+    } else {
+      state.round = round + 1;
+    }
+
+    roundNews.forEach(function (t) { state.news.push('第 ' + round + ' 回合｜' + t); });
+
+    var report = {
+      round: round,
+      news: roundNews,
+      shareA: state.A.share, shareB: state.B.share,
+      profitA: state.A.profit, profitB: state.B.profit,
+      fulfillA: state.A.fulfillment, fulfillB: state.B.fulfillment,
+      merchantsDeltaA: state.A.lastMerchantsDelta,
+      ridersDeltaA: state.A.lastRidersDelta,
+      capped: capped,
+      warning: warningThisRound,
+      ended: state.ended,
+      ending: state.ending,
+      priceIndex: { heat: state.heat, strikes: state.strikes, capRounds: state.subsidyCapRounds }
+    };
+    state.lastReport = report;
+    return { state: state, event: ev, report: report };
+  }
+
+  // ---------- 结局与战报 ----------
+  var ENDING_INFO = {
+    monopoly: {
+      title: '垄断者', emoji: '👑',
+      tagline: '份额达到认定门槛（65%；若被约谈过则需 70%）或对手先出局。',
+      note: '规模跨过盈亏平衡点后，利润会改善；但别忘了问一句：商家和骑手还喜欢你吗？'
+    },
+    duopoly: {
+      title: '双寡头', emoji: '⚖️',
+      tagline: '未达垄断认定标准（30%–65%；被约谈过则需 ≥ 70%），双方都还活着。',
+      note: '补贴战没有赢家通吃——多归属和对手跟随让份额回到均势。'
+    },
+    eliminated: {
+      title: '出局者', emoji: '📉',
+      tagline: '最终份额 < 30%，你被挤出了牌桌。',
+      note: '份额跌到 30% 以下：先看是补贴不够，还是商家/骑手侧供给没跟上。'
+    },
+    bankrupt: {
+      title: '资金链断裂', emoji: '💸',
+      tagline: '现金 < 0，公司提前结束。',
+      note: '烧钱换规模的前提是：现金能撑到规模效应出现。'
+    },
+    regulator: {
+      title: '监管重锤', emoji: '⚖️🔥',
+      tagline: '二次约谈，责令停业整改，本局提前结束。',
+      note: '“二选一”和高额补贴能短期抢份额，但合规风险会累积到 60 触发约谈，第二次直接出局。'
+    }
+  };
+
+  function buildReport(state) {
+    var info = ENDING_INFO[state.ending] || ENDING_INFO.duopoly;
+    var A = state.A;
+    var diag = [];
+
+    // 平均履约率
+    var avgFulfill = 1;
+    if (state.history.length) {
+      var sumF = 0;
+      state.history.forEach(function (h) { sumF += h.fulfillA; });
+      avgFulfill = sumF / state.history.length;
+    }
+
+    // 补贴结构诊断
+    var mix = state.subsidyMix || { sc: 0, sr: 0, sm: 0 };
+    var mixTotal = mix.sc + mix.sr + mix.sm;
+    if (mixTotal > 0) {
+      var consumerShare = mix.sc / mixTotal;
+      var riderShare = mix.sr / mixTotal;
+      var merchantShare = mix.sm / mixTotal;
+      if (consumerShare > 0.6) {
+        diag.push('你把约 ' + Math.round(consumerShare * 100) + '% 的累计补贴给了消费者：短期拉新有效，但留意商家与骑手侧的供给瓶颈。');
+      } else if (merchantShare > 0.5) {
+        diag.push('你把约 ' + Math.round(merchantShare * 100) + '% 的累计补贴给了商家：商家数量是消费者价值的一部分，但也要看佣金是否过高。');
+      } else if (riderShare > 0.5) {
+        diag.push('你把约 ' + Math.round(riderShare * 100) + '% 的累计补贴给了骑手：履约率是口碑的底座，但别忽视需求端拉新。');
+      } else {
+        diag.push('你的三侧补贴结构较均衡：消费者约 ' + Math.round(consumerShare * 100) + '% / 骑手 '
+          + Math.round(riderShare * 100) + '% / 商家 ' + Math.round(merchantShare * 100) + '%。');
+      }
+    }
+    if (avgFulfill < 0.9) {
+      diag.push('平均履约率只有 ' + Math.round(avgFulfill * 100) + '%：订单涨得比骑手快，口碑被运力瓶颈拖累。');
+    }
+    if (state.exclEver) {
+      diag.push('你使用了“二选一”：它能逼对手商家站队（每回合 −10%，60% 转投你），但合规热度到 60 会被约谈（罚款 100 万、补贴减半 2 回合），第二次直接“监管重锤”；有约谈记录时垄断认定门槛提高到 70%。');
+    }
+    if (A.profit < 0 && A.cash > 0) {
+      diag.push('当前每回合仍在亏损（本回合利润 ' + round2(A.profit) + ' 万元）：检查佣金率与每单净补贴是否匹配。');
+    } else if (A.profit >= 0) {
+      diag.push('本回合已实现盈利（' + round2(A.profit) + ' 万元）：规模跨过盈亏平衡点后，单位经济开始改善。');
+    }
+    if (state.strikes >= 1 && state.ending !== 'regulator') {
+      diag.push('本局你被监管约谈过 1 次：约谈后补贴减半 2 回合，再触发一次就会“监管重锤”提前出局。');
+    }
+
+    return {
+      ending: state.ending,
+      info: info,
+      rounds: state.history.length,
+      share: A.share,
+      cash: A.cash,
+      cumSubsidy: A.cumSubsidy,
+      cumLoss: A.cumLoss,
+      cumGMV: A.cumGMV,
+      cumOrders: A.cumOrders,
+      merchants: A.merchants,
+      riders: A.riders,
+      quality: A.quality,
+      exclEver: state.exclEver,
+      strikes: state.strikes,
+      monoThreshold: state.strikes >= 1 ? CONFIG.strikesMonopolyShare : CONFIG.monopolyShare,
+      seed: state.seed,
+      diagnostics: diag
+    };
+  }
+
+  // ---------- 批量模拟（测试/平衡用） ----------
+  function runGame(seed, decisionsOrStrategy) {
+    var state = initState(seed);
+    while (!state.ended) {
+      var d;
+      if (typeof decisionsOrStrategy === 'function') d = decisionsOrStrategy(state);
+      else if (decisionsOrStrategy && decisionsOrStrategy.preset) d = CONFIG.presets[decisionsOrStrategy.preset];
+      else d = decisionsOrStrategy;
+      stepRound(state, d);
+    }
+    state.report = buildReport(state);
+    return { state: state, report: state.report };
+  }
+
+  var api = {
+    CONFIG: CONFIG,
+    ENDING_INFO: ENDING_INFO,
+    initState: initState,
+    sanitizeDecision: sanitizeDecision,
+    rivalDecision: rivalDecision,
+    stepRound: stepRound,
+    buildReport: buildReport,
+    runGame: runGame,
+    mulberry32: mulberry32,
+    rngFor: rngFor,
+    clamp: clamp,
+    sigmoid: sigmoid,
+    round2: round2
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.SubsidyModel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var M = window.SubsidyModel;
+  var C = M.CONFIG;
+  var G = null;
+  var guideShown = false;
+  var resizeTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function fmt1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function fmt0(n) { return Math.round(n).toLocaleString('zh-CN'); }
+  function pct(x, d) { return (x * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+  function clsOf(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }
+  function signed(v, d) { var x = Number(v).toFixed(d === undefined ? 1 : d); return (v > 0 ? '+' : '') + x; }
+
+  // ---------- 屏幕 / 弹层 ----------
+  function showScreen(id) {
+    var list = document.querySelectorAll('.screen');
+    for (var i = 0; i < list.length; i++) list[i].classList.toggle('active', list[i].id === id);
+    window.scrollTo(0, 0);
+  }
+  function openModal(id) { var m = $(id); if (m) m.classList.remove('hidden'); }
+  function closeModal(id) { var m = $(id); if (m) m.classList.add('hidden'); }
+  function closeAllModals() {
+    ['modal-guide', 'modal-cheat', 'modal-model'].forEach(closeModal);
+  }
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2200);
+  }
+
+  // ---------- 开始 / 重开 ----------
+  function startGame(seed) {
+    var s = Number(seed);
+    if (!isFinite(s) || s <= 0) s = 20261219;
+    s = Math.floor(s) >>> 0;
+    G = M.initState(s);
+    $('seed-input').value = G.seed;
+    $('hud-seed').textContent = '种子 ' + G.seed;
+    setSliders(C.defaults);
+    showScreen('screen-game');
+    $('panel-decision').classList.remove('hidden');
+    $('panel-result').classList.add('hidden');
+    renderDecision();
+    if (!guideShown) {
+      guideShown = true;
+      openModal('modal-guide');
+    }
+  }
+
+  function randomSeed() {
+    return Math.floor(10000000 + Math.random() * 89999999);
+  }
+
+  // ---------- 滑块与摘要 ----------
+  function setSliders(d) {
+    $('in-c').value = d.c;
+    $('in-sc').value = d.sc;
+    $('in-sr').value = d.sr;
+    $('in-sm').value = d.sm;
+    $('in-excl').checked = !!d.excl;
+    updateSliderLabels();
+  }
+
+  function readDecision() {
+    return {
+      c: Number($('in-c').value),
+      sc: Number($('in-sc').value),
+      sr: Number($('in-sr').value),
+      sm: Number($('in-sm').value),
+      excl: $('in-excl').checked
+    };
+  }
+
+  function updateSliderLabels() {
+    $('val-c').textContent = $('in-c').value + '%';
+    $('val-sc').textContent = Number($('in-sc').value).toFixed(1) + ' 元';
+    $('val-sr').textContent = Number($('in-sr').value).toFixed(1) + ' 元';
+    $('val-sm').textContent = Number($('in-sm').value).toFixed(1) + ' 元';
+    updateSummary();
+  }
+
+  function updateSummary() {
+    var d = readDecision();
+    var capped = G && G.subsidyCapRounds > 0;
+    var mult = capped ? 0.5 : 1;
+    var nominalSum = d.sc + d.sr + d.sm;
+    var effSum = nominalSum * mult;
+
+    var lastOrders;
+    if (G.history.length) lastOrders = G.history[G.history.length - 1].ordersA;
+    else lastOrders = Math.round(C.N * C.f0 * 0.5);
+
+    var estSpend = effSum * lastOrders / 10000;
+    var estRev = (d.c / 100) * C.AOV * lastOrders / 10000;
+    var estProfit = estRev - estSpend - C.FC;
+    var runway = G.A.cash / Math.max(estSpend + C.FC - estRev, 0.1);
+
+    // 合规热度预测
+    var heatNow = G.heat;
+    var heatNext = heatNow;
+    if (d.excl) heatNext += C.heatExcl;
+    if (effSum > C.subsidyThreshold) heatNext += C.heatSubsidy;
+    if (!d.excl && effSum <= C.subsidyThreshold) heatNext = Math.max(0, heatNext - C.heatCool);
+    heatNext = Math.min(100, heatNext);
+
+    var riskText = '';
+    var riskCls = '';
+    if (heatNext >= C.heatWarn) {
+      riskText = G.strikes === 0 ? '⚠ 将触发监管约谈' : '⚠ 将触发第二次约谈 → 监管重锤';
+      riskCls = ' warn';
+    }
+
+    var html = '';
+    html += '<div class="s-item">每单净补贴<b>' + effSum.toFixed(1) + ' 元</b>'
+      + (capped ? '<span class="small dim">名义 ' + nominalSum.toFixed(1) + ' 元，监管限补减半生效</span>' : '')
+      + '</div>';
+    html += '<div class="s-item">预计月补贴支出<b>~' + fmt1(estSpend) + ' 万元</b><span class="small dim">按上回合单量估算</span></div>';
+    html += '<div class="s-item">预计月利润<b class="' + (estProfit >= 0 ? 'up' : 'down') + '">' + signed(estProfit) + ' 万元</b><span class="small dim">粗略估算，未计份额变化</span></div>';
+    html += '<div class="s-item">现金可撑<b>' + (runway > 99 ? '99+' : fmt1(runway)) + ' 个月</b><span class="small dim">按当前估算烧钱速度</span></div>';
+    html += '<div class="s-item' + riskCls + '">合规热度<b>' + heatNow + ' → ' + heatNext + ' / 100</b>'
+      + (riskText ? '<span class="small">' + riskText + '</span>' : '<span class="small dim">阈值 60</span>') + '</div>';
+    html += '<div class="s-item">当前回合<b>第 ' + G.round + ' / ' + G.maxRound + ' 回合</b>'
+      + (capped ? '<span class="small dim">限补剩余 ' + G.subsidyCapRounds + ' 回合</span>' : '') + '</div>';
+    $('dec-summary').innerHTML = html;
+  }
+
+  // ---------- HUD ----------
+  function renderHUD(roundOverride) {
+    if (!G) return;
+    var r = roundOverride || G.round;
+    $('hud-round').textContent = r;
+    $('hud-seed').textContent = '种子 ' + G.seed;
+
+    var cash = G.A.cash;
+    var cashEl = $('hud-cash');
+    cashEl.textContent = fmt1(cash);
+    cashEl.className = 'v ' + (cash < 0 ? 'red' : 'orange');
+
+    $('hud-share').textContent = pct(G.A.share);
+    $('hud-share').className = 'v ' + (G.A.share >= 0.5 ? 'green' : '');
+    $('hud-mr').textContent = fmt0(G.A.merchants) + ' / ' + fmt0(G.A.riders);
+    $('hud-qq').textContent = fmt0(G.A.quality) + ' / ' + Math.round(G.A.fulfillment * 100) + '%';
+
+    var heat = Math.max(0, Math.min(100, G.heat));
+    $('heat-fill').style.width = heat + '%';
+    $('heat-pct').textContent = heat + ' / 100';
+
+    var badges = '';
+    if (G.strikes === 0) badges += '<span class="pill">约谈记录 0 / 2</span>';
+    else badges += '<span class="pill danger">已约谈 1 次 · 再触发即“监管重锤”</span>';
+    if (G.subsidyCapRounds > 0) badges += '<span class="pill warn">监管限补：补贴减半（剩余 ' + G.subsidyCapRounds + ' 回合）</span>';
+    if (G.temp.demandRounds > 0) badges += '<span class="pill cyan">消费旺季（剩余 ' + G.temp.demandRounds + ' 回合）</span>';
+    if (G.temp.capacityRounds > 0) badges += '<span class="pill warn">运力紧张（剩余 ' + G.temp.capacityRounds + ' 回合）</span>';
+    if (G.A.excl) badges += '<span class="pill danger">“二选一”生效中</span>';
+    $('hud-badges').innerHTML = badges;
+  }
+
+  function renderDecision() {
+    $('dec-round').textContent = G.round;
+    // 沿用上一回合的名义决策；若刚被约谈强制关闭二选一，则不勾选
+    setSliders({
+      c: G.A.c, sc: G.A.sc, sr: G.A.sr, sm: G.A.sm,
+      excl: !!G.A.excl
+    });
+    renderHUD();
+  }
+
+  // ---------- 结算结果 ----------
+  function renderResult(rep) {
+    $('panel-decision').classList.add('hidden');
+    $('panel-result').classList.remove('hidden');
+    $('res-round').textContent = rep.round;
+
+    // 新闻
+    var newsHtml = '';
+    if (rep.news && rep.news.length) {
+      rep.news.forEach(function (t) {
+        var isReg = t.indexOf('监管') >= 0 || t.indexOf('约谈') >= 0;
+        newsHtml += '<div class="news-item' + (isReg ? ' reg' : '') + '">' + t + '</div>';
+      });
+    } else {
+      newsHtml = '<div class="news-item" style="background:rgba(255,255,255,.03);border-color:var(--line)">本回合风平浪静：没有突发事件。</div>';
+    }
+    $('res-news').innerHTML = newsHtml;
+
+    // 本回合变化
+    var h = G.history[G.history.length - 1];
+    var prev = G.history.length > 1 ? G.history[G.history.length - 2]
+      : { shareA: 0.5, cashA: C.cash0, ordersA: 0, merchantsA: C.M0, ridersA: C.R0, qualityA: C.Q0, fulfillA: 1, profitA: 0 };
+    var dShare = (h.shareA - prev.shareA) * 100;
+    var dCash = h.cashA - prev.cashA;
+    var dM = h.merchantsA - prev.merchantsA;
+    var dR = h.ridersA - prev.ridersA;
+    var dQ = h.qualityA - prev.qualityA;
+
+    var deltas = '';
+    function item(k, v, cls) { return '<div class="delta-item">' + k + '<b class="' + (cls || '') + '">' + v + '</b></div>'; }
+    deltas += item('市场份额（A）', pct(h.shareA) + '（' + signed(dShare) + 'pct）', clsOf(dShare));
+    deltas += item('现金（万元）', fmt1(h.cashA) + '（' + signed(dCash) + '）', clsOf(h.cashA < 0 ? -1 : dCash));
+    deltas += item('本回合利润（万元）', signed(h.profitA), clsOf(h.profitA));
+    deltas += item('成交订单（单）', fmt0(h.ordersA));
+    deltas += item('商家数', fmt0(h.merchantsA) + '（' + signed(dM, 0) + '）', clsOf(dM));
+    deltas += item('骑手数', fmt0(h.ridersA) + '（' + signed(dR, 0) + '）', clsOf(dR));
+    deltas += item('履约率', Math.round(h.fulfillA * 100) + '%', h.fulfillA < 0.9 ? 'down' : 'up');
+    deltas += item('口碑', fmt0(h.qualityA) + '（' + signed(dQ, 0) + '）', clsOf(dQ));
+    $('res-deltas').innerHTML = deltas;
+
+    $('res-rival').textContent = '对手本回合动作：佣金 ' + G.B.c.toFixed(0) + '%，消费者补贴 '
+      + G.B.sc.toFixed(1) + '，骑手补贴 ' + G.B.sr.toFixed(1) + '，商家补贴 ' + G.B.sm.toFixed(1)
+      + '（名义值）。';
+
+    var nextBtn = $('btn-next');
+    nextBtn.textContent = G.ended ? '查看结局 →' : '下一回合 →';
+
+    renderHUD(rep.round);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(function () { renderCharts(); });
+  }
+
+  // ---------- 图表 ----------
+  function drawLineChart(canvas, series, opts) {
+    opts = opts || {};
+    var dpr = window.devicePixelRatio || 1;
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(180, rect.width);
+    var h = Math.max(80, rect.height);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var pad = { l: 36, r: 10, t: 9, b: 18 };
+    var cw = w - pad.l - pad.r;
+    var ch = h - pad.t - pad.b;
+
+    var min = Infinity, max = -Infinity;
+    series.forEach(function (s) {
+      s.data.forEach(function (v) {
+        if (!isFinite(v)) return;
+        if (v < min) min = v;
+        if (v > max) max = v;
+      });
+    });
+    if (min === Infinity) { min = 0; max = 1; }
+    if (min === max) { min -= 1; max += 1; }
+    var span = max - min;
+    min -= span * 0.08;
+    max += span * 0.08;
+    if (opts.zeroLine && min > 0) min = 0;
+    if (min < 0 && max < 0) max = 0;
+    if (typeof opts.min === 'number') min = opts.min;
+    if (typeof opts.max === 'number') max = opts.max;
+    if (min === max) max = min + 1;
+
+    // 轴
+    ctx.strokeStyle = 'rgba(42,61,97,0.95)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, pad.t + ch);
+    ctx.lineTo(pad.l + cw, pad.t + ch);
+    ctx.stroke();
+
+    // 零线
+    if (min < 0 && max > 0) {
+      var y0 = pad.t + ch * (max - 0) / (max - min);
+      ctx.strokeStyle = 'rgba(248,113,113,0.65)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y0);
+      ctx.lineTo(pad.l + cw, y0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // y 轴刻度
+    ctx.fillStyle = '#7085a6';
+    ctx.font = '10px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    var fmt = opts.fmt || function (v) { return String(Math.round(v)); };
+    ctx.fillText(fmt(max), pad.l - 4, pad.t + 5);
+    ctx.fillText(fmt(min), pad.l - 4, pad.t + ch - 5);
+
+    // x 轴首尾
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillText(opts.startLabel || 'R0', pad.l, pad.t + ch + 12);
+    ctx.textAlign = 'right';
+    ctx.fillText(opts.endLabel || '', pad.l + cw, pad.t + ch + 12);
+
+    // 折线
+    series.forEach(function (s) {
+      var n = s.data.length;
+      if (!n) return;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (var i = 0; i < n; i++) {
+        var x = pad.l + (n <= 1 ? 0 : cw * i / (n - 1));
+        var y = pad.t + ch * (max - s.data[i]) / (max - min);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      var lx = pad.l + cw;
+      var ly = pad.t + ch * (max - s.data[n - 1]) / (max - min);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function renderCharts() {
+    if (!G) return;
+    var rounds = G.A.hist.round;
+    var endLabel = 'R' + rounds[rounds.length - 1];
+    drawLineChart($('chart-share'), [
+      { color: '#fbbf24', data: G.A.hist.share.map(function (v) { return v * 100; }) },
+      { color: '#22d3ee', data: G.B.hist.share.map(function (v) { return v * 100; }) }
+    ], { fmt: function (v) { return Math.round(v) + '%'; }, startLabel: 'R0', endLabel: endLabel, min: 0, max: 100 });
+
+    drawLineChart($('chart-cash'), [
+      { color: '#fbbf24', data: G.A.hist.cash },
+      { color: '#22d3ee', data: G.B.hist.cash }
+    ], { fmt: function (v) { return Math.round(v) + '万'; }, startLabel: 'R0', endLabel: endLabel, zeroLine: true });
+
+    drawLineChart($('chart-orders'), [
+      { color: '#fbbf24', data: G.A.hist.orders },
+      { color: '#22d3ee', data: G.B.hist.orders }
+    ], {
+      fmt: function (v) { return v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v); },
+      startLabel: 'R0', endLabel: endLabel, min: 0
+    });
+
+    drawLineChart($('chart-merchants'), [
+      { color: '#fbbf24', data: G.A.hist.merchants },
+      { color: '#22d3ee', data: G.B.hist.merchants }
+    ], { fmt: function (v) { return Math.round(v) + '家'; }, startLabel: 'R0', endLabel: endLabel, min: 0 });
+  }
+
+  // ---------- 结局 ----------
+  function showEnd() {
+    var rep = G.report || M.buildReport(G);
+    $('end-emoji').textContent = rep.info.emoji;
+    $('end-title').textContent = rep.info.title;
+    $('end-tag').textContent = rep.info.tagline;
+    $('end-note').textContent = rep.info.note;
+
+    var stats = [
+      ['最终份额', pct(rep.share)],
+      ['现金余额', fmt1(rep.cash) + ' 万'],
+      ['累计补贴', fmt1(rep.cumSubsidy) + ' 万'],
+      ['累计亏损', fmt1(rep.cumLoss) + ' 万'],
+      ['累计 GMV', fmt1(rep.cumGMV) + ' 万'],
+      ['累计订单', fmt0(rep.cumOrders)],
+      ['最终商家数', fmt0(rep.merchants)],
+      ['最终骑手数', fmt0(rep.riders)],
+      ['最终口碑', fmt0(rep.quality)]
+    ];
+    var html = '';
+    stats.forEach(function (s) {
+      html += '<div class="stat"><div class="k">' + s[0] + '</div><div class="v">' + s[1] + '</div></div>';
+    });
+    $('end-stats').innerHTML = html;
+    $('end-meta').textContent = '种子 ' + rep.seed + ' · 共 ' + rep.rounds + ' 回合 · 被约谈 ' + rep.strikes
+      + ' 次 · 使用“二选一”：' + (rep.exclEver ? '是' : '否')
+      + ' · 垄断认定门槛 ' + Math.round((rep.monoThreshold || C.monopolyShare) * 100) + '%';
+
+    var diagHtml = '';
+    (rep.diagnostics || []).forEach(function (t) { diagHtml += '<li>' + t + '</li>'; });
+    $('end-diag').innerHTML = diagHtml;
+
+    showScreen('screen-end');
+  }
+
+  // ---------- 战报卡（PNG） ----------
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    var line = '';
+    var yy = y;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (ctx.measureText(line + ch).width > maxWidth && line) {
+        ctx.fillText(line, x, yy);
+        yy += lineHeight;
+        line = ch;
+      } else {
+        line += ch;
+      }
+    }
+    if (line) { ctx.fillText(line, x, yy); yy += lineHeight; }
+    return yy;
+  }
+
+  function saveReportCard() {
+    var rep = G.report || M.buildReport(G);
+    var canvas = $('report-canvas');
+    var W = canvas.width, H = canvas.height;
+    var ctx = canvas.getContext('2d');
+
+    // 背景
+    var grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#0b1220');
+    grad.addColorStop(1, '#16233c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 外框
+    ctx.strokeStyle = 'rgba(245,158,11,0.5)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(22, 22, W - 44, H - 44);
+
+    // 头部
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 24px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('补贴大战 · 烧钱战报', 56, 86);
+    ctx.fillStyle = '#7085a6';
+    ctx.font = '16px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText('双边市场 CEO 模拟器 · 和AI一起学数字经济学 课程作品', 56, 116);
+
+    // 结局
+    ctx.textAlign = 'center';
+    ctx.font = '72px sans-serif';
+    ctx.fillText(rep.info.emoji, W / 2, 223);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 64px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(rep.info.title, W / 2, 311);
+    ctx.fillStyle = '#9fb0cc';
+    ctx.font = '20px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(rep.info.tagline, W / 2, 351);
+
+    // 数据格
+    var stats = [
+      ['最终份额', pct(rep.share)],
+      ['现金余额', fmt1(rep.cash) + ' 万'],
+      ['累计补贴', fmt1(rep.cumSubsidy) + ' 万'],
+      ['累计亏损', fmt1(rep.cumLoss) + ' 万'],
+      ['累计 GMV', fmt1(rep.cumGMV) + ' 万'],
+      ['累计订单', fmt0(rep.cumOrders)]
+    ];
+    var gx = 56, gy = 396, gw = (W - 112 - 16) / 2, gh = 86;
+    stats.forEach(function (s, i) {
+      var col = i % 2, row = Math.floor(i / 2);
+      var x = gx + col * (gw + 16), y = gy + row * (gh + 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.strokeStyle = 'rgba(42,61,97,0.95)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, gw, gh, 12) : ctx.rect(x, y, gw, gh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7085a6';
+      ctx.font = '16px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText(s[0], x + 16, y + 28);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 26px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText(s[1], x + 16, y + 64);
+    });
+
+    // 诊断
+    var dy = gy + 3 * (gh + 12) + 30;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 20px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText('经济学诊断', 56, dy);
+    dy += 14;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '18px "Microsoft YaHei", "PingFang SC", sans-serif';
+    (rep.diagnostics || []).slice(0, 4).forEach(function (t) {
+      dy = wrapText(ctx, '· ' + t, 56, dy + 20, W - 112, 28) + 8;
+    });
+
+    // 底部
+    ctx.fillStyle = '#7085a6';
+    ctx.font = '15px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('种子 ' + rep.seed + ' · ' + rep.rounds + ' 回合 · 被约谈 ' + rep.strikes + ' 次', 56, H - 62);
+    ctx.textAlign = 'right';
+    ctx.fillText('教学模拟 · 数据虚构/示意', W - 56, H - 62);
+
+    try {
+      var a = document.createElement('a');
+      a.download = '补贴大战战报_' + rep.seed + '.png';
+      a.href = canvas.toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      toast('战报卡已生成，请查看浏览器下载');
+    } catch (e) {
+      toast('保存失败：请对结局页截图');
+    }
+  }
+
+  // ---------- 事件绑定 ----------
+  function bind() {
+    $('btn-start').addEventListener('click', function () { startGame($('seed-input').value); });
+    $('btn-new-seed').addEventListener('click', function () {
+      $('seed-input').value = randomSeed();
+      toast('已换新种子：' + $('seed-input').value);
+    });
+    $('btn-guide').addEventListener('click', function () { openModal('modal-guide'); });
+    $('btn-cheatsheet').addEventListener('click', function () { openModal('modal-cheat'); });
+    $('btn-model').addEventListener('click', function () { openModal('modal-model'); });
+    $('btn-end-model').addEventListener('click', function () { openModal('modal-model'); });
+
+    ['in-c', 'in-sc', 'in-sr', 'in-sm', 'in-excl'].forEach(function (id) {
+      $(id).addEventListener('input', updateSliderLabels);
+      $(id).addEventListener('change', updateSliderLabels);
+    });
+
+    var presets = document.querySelectorAll('.preset-btn');
+    for (var i = 0; i < presets.length; i++) {
+      presets[i].addEventListener('click', function () {
+        var key = this.getAttribute('data-preset');
+        var p = C.presets[key];
+        if (!p || !G) return;
+        setSliders({ c: p.c, sc: p.sc, sr: p.sr, sm: p.sm, excl: false });
+        toast('已填入预设：' + p.name);
+      });
+    }
+
+    $('btn-reset-dec').addEventListener('click', function () {
+      setSliders(C.defaults);
+      toast('已恢复默认决策');
+    });
+
+    $('btn-settle').addEventListener('click', function () {
+      if (!G || G.ended) return;
+      try {
+        var res = M.stepRound(G, readDecision());
+        renderResult(res.report);
+      } catch (e) {
+        console.error(e);
+        toast('结算出错：' + e.message);
+      }
+    });
+
+    $('btn-next').addEventListener('click', function () {
+      if (!G) return;
+      if (G.ended) {
+        showEnd();
+      } else {
+        $('panel-result').classList.add('hidden');
+        $('panel-decision').classList.remove('hidden');
+        renderDecision();
+        window.scrollTo(0, 0);
+      }
+    });
+
+    $('btn-card').addEventListener('click', saveReportCard);
+    $('btn-again').addEventListener('click', function () {
+      var s = randomSeed();
+      $('seed-input').value = s;
+      startGame(s);
+      toast('新的一局开始了');
+    });
+    $('btn-home').addEventListener('click', function () {
+      showScreen('screen-start');
+    });
+
+    // 弹层关闭
+    var closers = document.querySelectorAll('[data-close]');
+    for (var j = 0; j < closers.length; j++) {
+      closers[j].addEventListener('click', function () {
+        closeModal(this.getAttribute('data-close'));
+      });
+    }
+    ['modal-guide', 'modal-cheat', 'modal-model'].forEach(function (id) {
+      var m = $(id);
+      m.addEventListener('click', function (e) {
+        if (e.target === m) closeModal(id);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeAllModals();
+    });
+
+    // 窗口尺寸变化时重绘图表
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        if (G && !$('panel-result').classList.contains('hidden')) renderCharts();
+      }, 120);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', bind);
+})();
+
+</script>
+</body>
+</html>
